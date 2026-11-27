@@ -1,4 +1,4 @@
-# 流程
+# 启动流程
 
 ## 一、上电
 
@@ -35,13 +35,14 @@ DDR 可用后，按启动协议继续装载、执行后续程序
 ## 三、SPL
 
 1. **完成自身和必要硬件的初始化。** 建立自己的运行环境，准备访问 SPI、eMMC、TF 卡等启动介质。
-2. **寻找后续固件。** 按 SPL 自己的策略选择介质，这个顺序可以与 BootROM 不同。
+2. **寻找后续固件。** 按 SPL 自己的策略选择介质，这个顺序可以与 BootROM 不同。firefly原厂SPL的介质选择顺序是`TF → eMMC → SPI flash@0 → SPI flash@1`
 3. **读取、校验并放置固件。** 将 U-Boot 主体、BL31、可选的 OP-TEE，以及相应设备树等放到规定的内存地址；按镜像配置完成校验、解压等操作。
 4. **交给 BL31 执行。** BL31 建立安全监控运行环境，再进入 U-Boot 主体。
 
 
 
 ## 四、BL31+BL32
+`Arm的特权模型`
 
 **BL31 是运行在 ARM 最高权限级别 EL3 的固件，主要负责安全监控，以及 CPU 电源状态等底层服务。** 它通常由 TF-A（Trusted Firmware-A）提供。
 
@@ -101,7 +102,10 @@ U-Boot 还提供交互命令行。打断自动启动后，可以查看内存、�
 
 ## 六、Kernel
 
-### 一张能独立启动的 TF 卡
+# 移植
+
+
+**一张能独立启动的 TF 卡**
 
 以 RK3588S 的主线 U-Boot、512 字节扇区和你现在的 BusyBox initramfs 为例，整张卡可以这样布局：
 
@@ -125,3 +129,6 @@ TF 卡（从卡头往后看）
 
 - 前两段由固定位置读取。 BootROM 从 LBA 64 读 idbloader.img，SPL 按典型主线配置从 LBA 16384 读 u-boot.itb。主线构建生成的 u-boot-rockchip.bin 已经把这两段按偏移排好，把这个组合镜像写到 LBA 64 即可。16 MiB 只是第一个分区的示例起点，实际要确认它在组合镜像末尾之后。 U-Boot 烧录说明 · U-Boot 打包定义 · SPL 扇区配置
 - Linux 的三个文件按路径读取。 U-Boot 主体启动后，从 FAT32 分区读 /Image、Linux 用的板级 .dtb 和 initramfs，再把控制权交给内核。可以在串口手动加载，也可以用 extlinux.conf 指定文件路径和内核参数。你现在的 BusyBox 用户空间在 initramfs 里，因此只需要一个文件系统分区。如果以后改用卡上的 Debian 等持久根文件系统，可以再加一个 ext4 rootfs 分区，并在内核参数里指向它。 U-Boot Extlinux 文档 · 项目的手动启动记录
+
+## U-boot
+移植U-Boot最终的产物是TF卡中的idbloader.img（id block loader）和u-boot.itb （Image Tree Blob）.
