@@ -1,0 +1,94 @@
+./make.sh: line 287: cd: /tmp/aibox-uboot.gbg9Iv/u-boot/../prebuilts/gcc/linux-x86/aarch64/gcc-arm-10.3-2021.07-x86_64-aarch64-none-linux-gnu/bin: No such file or directory
+ERROR: No find /tmp/aibox-uboot.gbg9Iv/u-boot/aarch64-linux-gnu-gcc
+Image Type:   Rockchip RK35 boot image
+Init Data Size: 79872 bytes
+Boot Data Size: 346112 bytes
+Input:
+    /tmp/aibox-uboot.gbg9Iv/rkbin/RKBOOT/RK3588MINIALL.ini
+    /tmp/aibox-uboot.gbg9Iv/rkbin/bin/rk35/rk3588_ddr_lp4_2112MHz_lp5_2400MHz_v1.24.bin
+    spl/u-boot-spl.bin
+
+Pack rk3588 idblock.bin okay!
+
+SEC=1
+pack u-boot.itb okay! Input: ../rkbin/RKTRUST/RK3588TRUST.ini
+
+FIT description: FIT Image with ATF/OP-TEE/U-Boot/MCU
+Created:         Sat Nov 28 22:52:32 2026
+ Image 0 (uboot)
+  Description:  U-Boot
+  Created:      Sat Nov 28 22:52:32 2026
+  Type:         Standalone Program
+  Compression:  gzip compressed
+  Data Size:    605053 Bytes = 590.87 KiB = 0.58 MiB
+  Architecture: AArch64
+  Load Address: 0x00200000
+  Entry Point:  unavailable
+  Hash algo:    sha256
+  Hash value:   e41258618241b7782242039c7db8f8d36cf293aa25ffaf77b5de7cd2c55713ba
+ Image 1 (atf-1)
+  Description:  ARM Trusted Firmware
+  Created:      Sat Nov 28 22:52:32 2026
+  Type:         Firmware
+  Compression:  gzip compressed
+  Data Size:    73614 Bytes = 71.89 KiB = 0.07 MiB
+  Architecture: AArch64
+  Load Address: 0x00060000
+  Hash algo:    sha256
+  Hash value:   f1ae567810764ca19c120b2c4c2eabea4608532eaa3219e5b4a4298798908179
+ Image 2 (atf-2)
+  Description:  ARM Trusted Firmware
+  Created:      Sat Nov 28 22:52:32 2026
+  Type:         Firmware
+  Compression:  uncompressed
+  Data Size:    36864 Bytes = 36.00 KiB = 0.04 MiB
+  Architecture: AArch64
+  Load Address: 0xff100000
+  Hash algo:    sha256
+  Hash value:   41d3231689e0e549d8f36b18a706df950a85901e00053811e18eeb821a40ca76
+ Image 3 (atf-3)
+  Description:  ARM Trusted Firmware
+  Created:      Sat Nov 28 22:52:32 2026
+  Type:         Firmware
+  Compression:  uncompressed
+  Data Size:    24576 Bytes = 24.00 KiB = 0.02 MiB
+  Architecture: AArch64
+  Load Address: 0x000f0000
+  Hash algo:    sha256
+  Hash value:   13b94d9d5ab7976f8bb4581be0bd5326a8d242a120de087efce835e7dc7f6f02
+ Image 4 (optee)
+  Description:  OP-TEE
+  Created:      Sat Nov 28 22:52:32 2026
+  Type:         Firmware
+  Compression:  gzip compressed
+  Data Size:    276786 Bytes = 270.30 KiB = 0.26 MiB
+  Architecture: AArch64
+  Load Address: 0x08400000
+  Hash algo:    sha256
+  Hash value:   6eaee700bf88a1e9c73a997dcbbfc298166b365519b24623318ebad71c3c41ab
+ Image 5 (fdt)
+  Description:  U-Boot dtb
+  Created:      Sat Nov 28 22:52:32 2026
+  Type:         Flat Device Tree
+  Compression:  uncompressed
+  Data Size:    9587 Bytes = 9.36 KiB = 0.01 MiB
+  Architecture: AArch64
+  Hash algo:    sha256
+  Hash value:   c0bd9d6a07aac7927f2553321b5c1e91ac4fa25f41c066956ec7bb63929c18ea
+ Default Configuration: 'conf'
+ Configuration 0 (conf)
+  Description:  rk3588-aibox-3588s
+  Kernel:       unavailable
+  Firmware:     atf-1
+  FDT:          fdt
+  Loadables:    uboot
+                atf-2
+                atf-3
+                optee
+********boot_merger ver 1.38********
+Info:Pack loader ok.
+pack loader okay! Input: ../rkbin/RKBOOT/RK3588MINIALL.ini
+/tmp/aibox-uboot.gbg9Iv/u-boot
+
+Image(no-signed, version=0): uboot.img (FIT with uboot, trust...) is ready
+Image(no-signed): rk3588_loader_v1.24.114.bin (with spl, ddr...) is ready
