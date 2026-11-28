@@ -1,0 +1,12 @@
+NAME         PATH               SIZE TYPE FSTYPE PARTLABEL MOUNTPOINT
+mmcblk0      /dev/mmcblk0      29.1G disk                  
+├─mmcblk0p1  /dev/mmcblk0p1       4M part        uboot     
+├─mmcblk0p2  /dev/mmcblk0p2       4M part        misc      
+├─mmcblk0p3  /dev/mmcblk0p3     128M part ext4   boot      /boot
+├─mmcblk0p4  /dev/mmcblk0p4     128M part        recovery  
+├─mmcblk0p5  /dev/mmcblk0p5      32M part        backup    
+├─mmcblk0p6  /dev/mmcblk0p6       5G part ext4   rootfs    /root-ro
+└─mmcblk0p7  /dev/mmcblk0p7    23.8G part ext4   userdata  /userdata
+mmcblk0boot0 /dev/mmcblk0boot0    4M disk                  
+mmcblk0boot1 /dev/mmcblk0boot1    4M disk                  
+zram0        /dev/zram0           0B disk                  

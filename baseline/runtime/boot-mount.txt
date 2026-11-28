@@ -1,0 +1,2 @@
+TARGET SOURCE              FSTYPE OPTIONS
+/boot  /root/dev/mmcblk0p3 ext4   rw,relatime
