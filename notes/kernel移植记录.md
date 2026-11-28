@@ -256,5 +256,75 @@ fdtget "$dtb" /sata@fe210000 status
 
 # 准备initramfs
 
+## 什么是initramfs
+
+initramfs 是 Linux 启动早期使用的内存根文件系统。本次使用 gzip 压缩的 `newc` 格式 CPIO 归档。U-Boot 将归档加载到内存并把位置交给内核，内核解包后执行 `/init`，从这里进入用户空间。U-Boot 或 `extlinux.conf` 中仍会用 `initrd` 指代这个加载项。[Linux initramfs 文档](https://docs.kernel.org/filesystems/ramfs-rootfs-initramfs.html)
+
+常规系统可以由 `/init` 挂载正式根分区，再切换过去。本次只验证内核和设备树，BusyBox 直接运行在内存根文件系统，串口出现 `AIBOX initramfs started` 和 shell 提示符，就说明内核已执行 `/init`。
+
+`output/results/.config` 中已确认以下选项。本次 initramfs 作为独立文件随 `Image` 启动，修改归档后可以复用已编译的 `Image`。
+
+| 内核选项 | 用途 |
+| --- | --- |
+| `CONFIG_BLK_DEV_INITRD=y`、`CONFIG_RD_GZIP=y` | 接收由 U-Boot 加载的 initramfs，解包 gzip 压缩内容。 |
+| `CONFIG_INITRAMFS_SOURCE=""` | 构建 `Image` 时省略自定义内置归档。 |
+| `CONFIG_BINFMT_SCRIPT=y`、`CONFIG_BINFMT_ELF=y` | 执行带 `#!/bin/sh` 的 `/init` 和 AArch64 ELF 格式的 BusyBox。 |
+| `CONFIG_DEVTMPFS=y`、`CONFIG_PROC_FS=y`、`CONFIG_SYSFS=y` | 支持 `/init` 挂载 `/dev`、`/proc` 和 `/sys`。 |
+
+## 准备文件
+
+本轮使用 Debian 的 ARM64 `busybox-static` 包。从 `.deb` 解包到 `code/busybox/`，并把其中的 `usr/bin/busybox` 复制到 `code/initramfs/busybox`。用 `file` 确认该二进制是 AArch64、静态链接。[Debian ARM64 busybox-static](https://packages.debian.org/trixie/arm64/busybox-static)
+
+从主仓库根目录执行。`deb` 填入下载的文件路径。
+
+```bash
+# 读取 Debian 包的名称、版本和架构，核对 busybox-static 和 arm64。
+deb="$HOME/Downloads/busybox-static_1.37.0-6+b9_arm64.deb"
+dpkg-deb -f "$deb" Package Version Architecture
+
+# 展开包内文件，并将 BusyBox 二进制复制到归档的输入目录。
+mkdir -p code/initramfs
+dpkg-deb -x "$deb" code/busybox
+install -m 0755 code/busybox/usr/bin/busybox code/initramfs/busybox
+
+# 确认文件为 AArch64 ELF 且 statically linked。
+file code/initramfs/busybox
+```
+
+| 文件 | 用途 |
+| --- | --- |
+| `code/initramfs/busybox` | 提供 shell、`mount`、`uname` 和 `cat` 等命令。 |
+| `code/initramfs/init` | 内核启动的第一个用户空间进程。挂载 `/dev`、`/proc` 和 `/sys`，打印 `AIBOX initramfs started`，再把交互 shell 接到 `/dev/console`。 |
+| `code/initramfs/files.txt` | `gen_init_cpio` 的打包清单，指定归档路径、文件权限、BusyBox 命令链接和 `/dev/console` 字符设备（主设备号 `5`、次设备号 `1`）。清单将归档里的 `/init` 设为 `0755`。 |
+
+清单里的源文件路径相对于执行打包命令的目录。当前 `files.txt` 使用以下两条记录，所以从主仓库根目录打包。
+
+```text
+file /bin/busybox code/initramfs/busybox 0755 0 0
+file /init code/initramfs/init 0755 0 0
+```
+
+BusyBox 的 `/bin/sh`、`/bin/mount` 等命令由归档里的符号链接提供。`/dev/console` 也随归档创建，供内核启动 `/init` 时接通控制台。
+
+## 打包到 results
+
+使用编译内核时生成的 `output/kernel/usr/gen_init_cpio`。它在开发主机上运行，可以根据清单直接把设备节点写入归档，无需 `sudo`。
+
+```bash
+# 创建保存启动产物的目录。
+mkdir -p output/results
+
+(
+  # 打包或压缩失败时让整条管道返回非零状态。
+  set -o pipefail
+
+  # 按清单生成 cpio 归档，压缩后写入 results。
+  output/kernel/usr/gen_init_cpio code/initramfs/files.txt |
+    gzip -n > output/results/initramfs-aibox-lab.cpio.gz
+)
+```
+
+最终启动文件为 `output/results/initramfs-aibox-lab.cpio.gz`，与同目录的 `Image` 和 AIBOX 板级 DTB 一起交给 U-Boot 加载。
+
 
 
