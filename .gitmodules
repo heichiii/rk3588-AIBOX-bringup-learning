@@ -1,0 +1,3 @@
+[submodule "code/kernel"]
+	path = code/kernel
+	url = git@github.com:heichiii/kernel.git
