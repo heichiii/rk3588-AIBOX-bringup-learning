@@ -328,3 +328,164 @@ mkdir -p output/results
 
 
 
+# 写TF card
+
+本轮从板载 eMMC 启动原厂 U-Boot，由它读取 TF 卡上的 `Image`、DTB 和 initramfs。实验卡采用 GPT 和单个 512 MiB 的 FAT32 分区，GPT 分区名为 `boot`，文件系统卷标为 `AIBOXBOOT`。分区从 LBA 32768（16 MiB）起，沿用[路线图](roadmap.md#最终产物在-tf-卡上的布局)中的启动文件偏移。本轮它是第 1 分区，后续加入 `uboot` 分区时再调整编号。
+
+## 确认 TF 卡分区
+
+在开发主机插卡前后各执行一次 `lsblk`，按新增设备、容量和挂载点确认 TF 卡。本次主机上的整盘和分区分别为 `/dev/mmcblk0` 和 `/dev/mmcblk0p1`。使用 USB 读卡器时，设备名也可能是 `/dev/sdX` 和 `/dev/sdX1`。
+
+```bash
+lsblk -o PATH,SIZE,TYPE,PTTYPE,START,LOG-SEC,FSTYPE,LABEL,MOUNTPOINTS
+```
+
+已有同样布局的 GPT 实验卡时，可直接挂载并更新文件。重做实验卡前，关闭使用该目录的文件管理器窗口，在终端退出该目录，再卸载卡上的所有分区。以下分区和格式化命令会清除目标卡上的数据。在 Debian 上，`sfdisk`、`sgdisk` 和 `mkfs.fat` 分别来自 `fdisk`、`gdisk` 和 `dosfstools` 包。[Debian sfdisk 手册](https://manpages.debian.org/trixie/fdisk/sfdisk.8.en.html)
+
+```bash
+# 根据 lsblk 的结果替换整盘设备名和分区设备名。
+disk=/dev/REPLACE_WITH_TF_DISK
+part=/dev/REPLACE_WITH_TF_PARTITION
+
+# 按 512 字节逻辑扇区创建 GPT 和一个 512 MiB 分区。
+(
+  set -e
+  test -b "$disk"
+  test "$(lsblk -dn -o TYPE "$disk")" = disk
+  test "$(lsblk -dn -o LOG-SEC "$disk")" = 512
+  test -z "$(lsblk -nr -o MOUNTPOINTS "$disk")"
+  sudo sfdisk --lock=yes --wipe=always --wipe-partitions=always "$disk" <<'EOF'
+label: gpt
+first-lba: 34
+start=32768, size=1048576, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, name="boot"
+EOF
+  sudo udevadm settle
+)
+```
+
+写完分区表后读取整盘，检查主、备用 GPT 各自的表头与分区项。卡尾此前出现过写入后读不到备用 GPT 的现象，原因待查。若输出只有备用 GPT 异常，且主表头和主分区项 CRC 都有效、分区位置正确，可以用卡头主表继续本轮启动实验，并把备用表异常记入日志。主表也报错时先停下。检查完整输出，`sgdisk` 在读入时可能提示用主表重建备用表，之后仍打印 `No problems found`。[Debian sgdisk 手册](https://manpages.debian.org/trixie/gdisk/sgdisk.8.en.html)
+
+```bash
+sudo sgdisk --verify "$disk"
+sudo sgdisk --info=1 "$disk"
+lsblk -o PATH,PTTYPE,START,SIZE,PARTLABEL,FSTYPE,FSVER,LABEL,MOUNTPOINTS "$disk"
+```
+
+确认第 1 分区名为 `boot`，起始扇区为 `32768`，末扇区为 `1081343`。确认分区未挂载后，再格式化。
+
+```bash
+(
+  set -e
+  test "$(lsblk -dn -o PKNAME "$part")" = "${disk##*/}"
+  test "$(lsblk -dn -o START "$part")" = 32768
+  test "$(lsblk -dn -o PARTLABEL "$part")" = boot
+  test -z "$(findmnt -rn -S "$part")"
+  sudo mkfs.fat -F 32 -n AIBOXBOOT "$part"
+)
+```
+
+## 写入启动文件和 extlinux 配置
+
+以可写方式挂载 TF 卡分区。桌面环境未自动挂载时，可执行 `udisksctl mount -b "$part"`，其中 `part` 为实际分区设备。从主仓库根目录执行下面的命令，将 `part` 和 `mnt` 改成 `lsblk` 显示的实际设备和挂载点。
+
+两个启动项共享同一个 `Image` 和 initramfs，只切换 DTB。默认先用原厂 PCIe 版 DTB 建立对照，再从菜单选择自编 DTB。串口参数沿用原厂启动日志里的 `earlycon` 和 `console`，由 initramfs 的 `/init` 启动 BusyBox。[U-Boot extlinux 配置说明](https://docs.u-boot.org/en/v2026.10/usage/pxe.html)
+
+```bash
+part=/dev/REPLACE_WITH_TF_PARTITION
+mnt=/media/kailong/AIBOXBOOT
+results="$PWD/output/results"
+dtb=rk3588-firefly-aibox-3588s.dtb
+vendor_dtb="$PWD/baseline/boot/$dtb"
+vendor_name=rk3588-firefly-aibox-3588s-vendor.dtb
+initramfs=initramfs-aibox-lab.cpio.gz
+
+(
+  set -e
+  # 确认目标挂载点对应 TF 卡分区，且 FAT 文件系统可写。
+  findmnt -rn -M "$mnt" -S "$part" -t vfat -O rw
+  for src in "$results/Image" "$results/$dtb" "$results/$initramfs" "$vendor_dtb"; do
+    test -s "$src"
+  done
+
+  cp "$results/Image" "$results/$dtb" "$results/$initramfs" "$mnt/"
+  cp "$vendor_dtb" "$mnt/$vendor_name"
+  mkdir -p "$mnt/extlinux"
+  cat > "$mnt/extlinux/extlinux.conf" <<'EOF'
+default vendor-dtb
+timeout 50
+menu title AIBOX-3588S kernel test
+
+label vendor-dtb
+  menu label AIBOX - vendor DTB
+  kernel /Image
+  fdt /rk3588-firefly-aibox-3588s-vendor.dtb
+  initrd /initramfs-aibox-lab.cpio.gz
+  append earlycon=uart8250,mmio32,0xfeb50000 console=ttyFIQ0 irqchip.gicv3_pseudo_nmi=0 rdinit=/init
+
+label built-dtb
+  menu label AIBOX - rebuilt DTB
+  kernel /Image
+  fdt /rk3588-firefly-aibox-3588s.dtb
+  initrd /initramfs-aibox-lab.cpio.gz
+  append earlycon=uart8250,mmio32,0xfeb50000 console=ttyFIQ0 irqchip.gicv3_pseudo_nmi=0 rdinit=/init
+EOF
+
+  sync
+  # 逐个比对卡上文件，确认内容与源文件一致。
+  for name in Image "$dtb" "$initramfs"; do
+    cmp "$results/$name" "$mnt/$name"
+  done
+  cmp "$vendor_dtb" "$mnt/$vendor_name"
+  cat "$mnt/extlinux/extlinux.conf"
+  sudo umount "$mnt"
+)
+```
+
+重新插卡后可再次核对主、备用 GPT 和启动文件。若卡在正常读写挂载后变为只读，或重新插卡后文件内容不一致，先检查主机日志中的 FAT 和 I/O 错误，再排查卡和读卡器。
+
+## 本次写卡结果
+
+在开发主机通过 UDisks 将 `/dev/mmcblk0` 从 MBR 改为 GPT，创建 `/dev/mmcblk0p1`。卡报告 61,440,000 个 512 字节扇区，`boot` 分区实测为 LBA 32768–1081343，格式为 FAT32，卷标为 `AIBOXBOOT`。
+
+分区后绕过块设备页缓存，直接读回卡头和卡尾，再用 `sgdisk` 校验。主 GPT 表头和主分区项均通过校验，备用表头和备用分区项均报错。卡尾最后一个扇区（LBA 61439999）读回的数据没有 GPT 表头签名 `EFI PART`。原因仍未查明。
+
+```text
+Main header: OK
+Backup header: ERROR
+Main partition table: OK
+Backup partition table: ERROR
+```
+
+本轮使用卡头主 GPT 继续。已写入 `Image`、原厂和自编 DTB、initramfs 及 `extlinux/extlinux.conf`。卸载后以只读方式重新挂载，逐个比对这五个文件，均与源文件一致。校验后已卸载 TF 卡。
+
+## 上板验收
+
+盒子断电后插入 TF 卡，按[原厂基线记录](baseline.md#1-抓取上电串口日志开发主机)连接 Console，再上电记录串口日志。原厂 U-Boot 中 TF 卡是 `mmc 1`，本卡的 FAT 分区是第 1 分区。自动启动时查看是否扫描 `mmc 1:1`、读到 `/extlinux/extlinux.conf`，再加载 `Image`、所选 DTB 和 initramfs。
+
+上电时按 `Ctrl+C` 中断自动启动。在 U-Boot 的 `=>` 提示符下确认能读到启动文件，再显式启动 TF 卡。若分区编号与本记录不同，按 `mmc part` 的输出调整 `1:1`。[Rockchip U-Boot 的 extlinux 启动命令](https://github.com/rockchip-linux/u-boot/blob/next-dev/include/config_distro_bootcmd.h#L309-L311)
+
+```text
+mmc list
+mmc dev 1
+mmc part
+fatls mmc 1:1 /
+fatls mmc 1:1 /extlinux
+sysboot mmc 1:1 fat ${scriptaddr} /extlinux/extlinux.conf
+```
+
+先用默认的 `vendor-dtb` 启动，再重启并在菜单倒计时内选择 `built-dtb`。每轮记录 U-Boot 实际读取的 DTB 文件名，确认串口显示自编内核版本 `6.1.172` 和 `AIBOX initramfs started`。进入 BusyBox 后执行以下命令，核对运行中的内核、启动参数、板名和 SD 卡枚举。用串口中的 `new ... SD...` 及随后出现的 `mmcblk` 设备行，将 TF 卡对应到 `/proc/partitions` 中的设备。
+
+```sh
+uname -r
+cat /proc/cmdline
+cat /proc/device-tree/model
+echo
+cat /proc/partitions
+```
+
+### 实测结果
+
+- 自动启动选中 `vendor-dtb` 后，原厂 U-Boot 从 TF 卡的 `mmc 1:1` 读取启动文件。自编内核 `6.1.172` 已运行，但外部 initramfs 解包时报告 `invalid magic at start of compressed archive`。内核随后按 `root=PARTLABEL=rootfs` 挂载板载 eMMC 的 `mmcblk0p6`，执行 `/sbin/init` 并进入原厂 Debian 12。
+- [手动启动复测](../log/mannually-boot-vendorDTB.log#L242)使用原厂 DTB，将外部 initramfs 加载到 `0x0c000000`。执行 `booti` 前确认 gzip 签名为 `1f 8b 08`、长度为 `0xf8810`、CRC32 为 `37c031e1`。用 `booti` 的 `地址:长度` 参数启动后，内核仍报 `invalid magic` 并回退到 eMMC 上的 Debian。
+- [第二次手动启动](../log/mannually-boot-vendorDTB2.log#L253)沿用同一内核、原厂 DTB、initramfs 地址和 CRC32。把 `initrdmem=0x0c000000,0xf8810` 加入内核命令行，并执行 `booti ${kernel_addr_r} - ${fdt_addr_r}`。内核执行了 `/init`，串口出现 `AIBOX initramfs started`，在 BusyBox 中运行 `uname -a` 得到 `6.1.172`。原厂 U-Boot 传递外部 initramfs 的具体故障原因待查。
+- 本轮日志中 Linux 的 TF 卡控制器 `fe2c0000.mmc` 仍为 `deferred probe pending`。自编 DTB 的启动结果及 Linux 下的 TF 卡枚举待验证。
