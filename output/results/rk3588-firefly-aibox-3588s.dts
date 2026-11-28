@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * Copyright (c) 2021 Rockchip Electronics Co., Ltd.
+ *
+ */
+
+/dts-v1/;
+#define FF_HDMI0
+#define FF_SDCARD
+#define FF_GMAC1
+#define FF_FAN
+#define FF_RTC
+#define FF_LEDS
+#define FF_USB20_HOST0
+#define FF_USB20_HOST1
+#define FF_USB30
+#define FF_TYPEC_FULL
+#define FF_WATCHDOG
+
+#define M2_SATA_OR_PCIE 0 /* 1 = SATA , 0 = PCIe */
+
+#if M2_SATA_OR_PCIE
+
+// m.2 slot use sata
+#define FF_SATA0
+
+#else
+
+// m.2 slot use pcie
+#define FF_PCIE2_1L2
+
+#endif
+
+#define TYPEC_OTG_20 0 /*1 = OTG , 0 = HOST */
+
+#define MASKROM_KEY_OR_RECOVERY_KEY 1 /*1 = MASKROM_KEY , 0 = RECOVERY_KEY */
+
+#if MASKROM_KEY_OR_RECOVERY_KEY
+
+// use maskrom key
+#define FF_MASKROM_KEY
+
+#else
+
+// use recovery key
+#define FF_RECOVERY_KEY
+
+#endif
+
+#include "rk3588-firefly-aibox-3588s.dtsi"
+
+/ {
+	model = "Firefly AIBOX-3588S";
+	compatible = "rockchip,aibox-3588s", "rockchip,rk3588";
+};
