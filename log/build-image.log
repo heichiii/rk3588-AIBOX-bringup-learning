@@ -1,0 +1,139 @@
+make: 进入目录“/home/kailong/prj/rk3588-AIBOX-bringup-learning/code/kernel”
+  GEN     Makefile
+  CALL    /home/kailong/prj/rk3588-AIBOX-bringup-learning/code/kernel/scripts/checksyscalls.sh
+  CC      drivers/cpufreq/cpufreq-dt.o
+  AR      drivers/crypto/xilinx/built-in.a
+  AR      drivers/crypto/allwinner/built-in.a
+  CC      drivers/clocksource/timer-of.o
+  AR      drivers/crypto/keembay/built-in.a
+  CC      drivers/cpufreq/cpufreq-dt-platdev.o
+  AR      drivers/crypto/hisilicon/built-in.a
+  CC      drivers/hid/usbhid/hid-core.o
+  AR      drivers/crypto/built-in.a
+  CC      drivers/cpufreq/armada-37xx-cpufreq.o
+  CC      drivers/cpufreq/brcmstb-avs-cpufreq.o
+  CC      drivers/of/base.o
+  CC      drivers/hid/hid-core.o
+  CC      drivers/of/device.o
+  CC      drivers/clocksource/timer-probe.o
+  CC      drivers/of/platform.o
+  AR      drivers/staging/media/deprecated/vpfe_capture/built-in.a
+  AR      drivers/staging/media/deprecated/saa7146/common/built-in.a
+/home/kailong/prj/rk3588-AIBOX-bringup-learning/code/kernel/drivers/cpufreq/cpufreq-dt.c: In function ‘cpufreq_online’:
+/home/kailong/prj/rk3588-AIBOX-bringup-learning/code/kernel/drivers/cpufreq/cpufreq-dt.c:164:16: error: implicit declaration of function ‘rockchip_cpufreq_online’ [-Wimplicit-function-declaration]
+  164 |         return rockchip_cpufreq_online(policy->cpu);
+      |                ^~~~~~~~~~~~~~~~~~~~~~~
+  AR      drivers/staging/media/deprecated/saa7146/av7110/built-in.a
+  AR      drivers/staging/media/deprecated/saa7146/saa7146/built-in.a
+  AR      drivers/staging/media/deprecated/saa7146/ttpci/built-in.a
+  AR      drivers/staging/media/deprecated/saa7146/built-in.a
+/home/kailong/prj/rk3588-AIBOX-bringup-learning/code/kernel/drivers/cpufreq/cpufreq-dt.c: In function ‘cpufreq_offline’:
+/home/kailong/prj/rk3588-AIBOX-bringup-learning/code/kernel/drivers/cpufreq/cpufreq-dt.c:173:16: error: implicit declaration of function ‘rockchip_cpufreq_offline’ [-Wimplicit-function-declaration]
+  173 |         return rockchip_cpufreq_offline(policy->cpu);
+      |                ^~~~~~~~~~~~~~~~~~~~~~~~
+  AR      drivers/staging/media/built-in.a
+  CC      drivers/cpufreq/mediatek-cpufreq.o
+make[4]: *** [/home/kailong/prj/rk3588-AIBOX-bringup-learning/code/kernel/scripts/Makefile.build:250：drivers/cpufreq/cpufreq-dt.o] 错误 1
+make[4]: *** 正在等待未完成的任务....
+  AR      drivers/staging/iio/accel/built-in.a
+  AR      drivers/staging/iio/adc/built-in.a
+  AR      drivers/staging/iio/addac/built-in.a
+  AR      drivers/staging/iio/frequency/built-in.a
+  AR      drivers/staging/iio/impedance-analyzer/built-in.a
+  AR      drivers/staging/iio/meter/built-in.a
+  AR      drivers/staging/iio/resolver/built-in.a
+  AR      drivers/staging/iio/built-in.a
+  AR      drivers/staging/built-in.a
+  CC      drivers/hid/hid-input.o
+  CC      drivers/of/property.o
+  CC      drivers/platform/chrome/cros_ec.o
+  CC      drivers/mailbox/mailbox.o
+  CC      drivers/mailbox/arm_mhu.o
+  CC      drivers/platform/chrome/cros_ec_i2c.o
+  CC      drivers/mailbox/arm_mhu_db.o
+  CC      drivers/clocksource/sh_cmt.o
+  CC      drivers/hid/hid-quirks.o
+  CC      drivers/of/kobj.o
+  CC      drivers/platform/chrome/cros_typec_switch.o
+  AR      drivers/hid/usbhid/built-in.a
+  CC      drivers/hwspinlock/hwspinlock_core.o
+  CC      drivers/clocksource/renesas-ostm.o
+make[3]: *** [/home/kailong/prj/rk3588-AIBOX-bringup-learning/code/kernel/scripts/Makefile.build:503：drivers/cpufreq] 错误 2
+make[3]: *** 正在等待未完成的任务....
+  AR      drivers/platform/surface/built-in.a
+  CC      drivers/mailbox/imx-mailbox.o
+  CC      drivers/hid/hid-debug.o
+  CC      drivers/platform/chrome/cros_ec_spi.o
+  CC      drivers/hid/hid-generic.o
+  CC      drivers/clocksource/sh_tmu.o
+  CC      drivers/hwspinlock/qcom_hwspinlock.o
+  CC      drivers/platform/chrome/cros_ec_typec.o
+  CC      drivers/clocksource/mmio.o
+  CC      drivers/platform/chrome/cros_ec_proto.o
+  CC      drivers/of/fdt.o
+  CC      drivers/mailbox/platform_mhu.o
+  CC      drivers/hid/hid-a4tech.o
+  CC      drivers/of/fdt_address.o
+  CC      drivers/mailbox/pcc.o
+  CC      drivers/of/address.o
+  CC      drivers/clocksource/timer-ti-dm.o
+  CC      drivers/of/irq.o
+  AR      drivers/hwspinlock/built-in.a
+  CC      drivers/platform/chrome/cros_ec_trace.o
+  CC      drivers/mailbox/bcm2835-mailbox.o
+  CC      drivers/of/of_reserved_mem.o
+  CC      drivers/hid/hid-apple.o
+  CC      drivers/platform/chrome/cros_ec_lightbar.o
+  CC      drivers/mailbox/ti-msgmgr.o
+  CC      drivers/hid/hid-belkin.o
+  CC      drivers/clocksource/dw_apb_timer.o
+  CC      drivers/hid/hid-cherry.o
+  CC      drivers/hid/hid-chicony.o
+  CC      drivers/of/of_numa.o
+  CC      drivers/mailbox/hi3660-mailbox.o
+  CC      drivers/platform/chrome/cros_ec_vbc.o
+  CC      drivers/hid/hid-cypress.o
+  CC      drivers/clocksource/dw_apb_timer_of.o
+  CC      drivers/platform/chrome/cros_ec_debugfs.o
+  CC      drivers/of/kexec.o
+  CC      drivers/hid/hid-ezkey.o
+  CC      drivers/clocksource/timer-rockchip.o
+  CC      drivers/platform/chrome/cros_ec_sensorhub.o
+  CC      drivers/mailbox/hi6220-mailbox.o
+  CC      drivers/clocksource/timer-sun4i.o
+  CC      drivers/mailbox/qcom-apcs-ipc-mailbox.o
+  CC      drivers/platform/chrome/cros_ec_sensorhub_ring.o
+  CC      drivers/hid/hid-ite.o
+  CC      drivers/clocksource/timer-tegra.o
+  CC      drivers/platform/chrome/cros_ec_sysfs.o
+  CC      drivers/clocksource/exynos_mct.o
+  CC      drivers/hid/hid-kensington.o
+  CC      drivers/mailbox/tegra-hsp.o
+  CC      drivers/clocksource/timer-mediatek.o
+  CC      drivers/platform/chrome/cros_usbpd_notify.o
+  CC      drivers/mailbox/zynqmp-ipi-mailbox.o
+  CC      drivers/hid/hid-lg.o
+  CC      drivers/mailbox/sun6i-msgbox.o
+  CC      drivers/clocksource/timer-owl.o
+  AR      drivers/of/built-in.a
+  CC      drivers/hid/hid-lg-g15.o
+  CC      drivers/clocksource/timer-sprd.o
+  CC      drivers/hid/hid-microsoft.o
+  CC      drivers/clocksource/timer-npcm7xx.o
+  CC      drivers/mailbox/qcom-ipcc.o
+  CC      drivers/clocksource/arm_arch_timer.o
+  CC      drivers/clocksource/timer-sp804.o
+  CC      drivers/mailbox/apple-mailbox.o
+  CC      drivers/hid/hid-monterey.o
+  CC      drivers/clocksource/dummy_timer.o
+  AR      drivers/platform/chrome/built-in.a
+  CC      drivers/hid/hid-redragon.o
+  AR      drivers/platform/built-in.a
+  CC      drivers/clocksource/timer-imx-sysctr.o
+  AR      drivers/mailbox/built-in.a
+  AR      drivers/hid/built-in.a
+  AR      drivers/clocksource/built-in.a
+make[2]: *** [/home/kailong/prj/rk3588-AIBOX-bringup-learning/code/kernel/scripts/Makefile.build:503：drivers] 错误 2
+make[1]: *** [/home/kailong/prj/rk3588-AIBOX-bringup-learning/code/kernel/Makefile:2025：.] 错误 2
+make: *** [Makefile:238：__sub-make] 错误 2
+make: 离开目录“/home/kailong/prj/rk3588-AIBOX-bringup-learning/code/kernel”
