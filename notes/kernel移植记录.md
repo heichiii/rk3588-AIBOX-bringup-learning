@@ -252,7 +252,7 @@ fdtget "$dtb" /pcie@fe190000 status
 fdtget "$dtb" /sata@fe210000 status
 ```
 
-上板验证仍待完成。先用同一份自编 `Image` 和 initramfs 搭配原厂 DTB 启动，再只换成自编 DTB，比较是否都能进入 BusyBox 并识别 TF 卡。
+使用同一份自编 `Image` 和 initramfs 分别测试原厂 DTB 和自编 DTB。两者均进入 BusyBox，自编 DTB 还能枚举 TF 卡，见[实测结果](#实测结果)。
 
 # 准备initramfs
 
@@ -486,6 +486,14 @@ cat /proc/partitions
 ### 实测结果
 
 - 自动启动选中 `vendor-dtb` 后，原厂 U-Boot 从 TF 卡的 `mmc 1:1` 读取启动文件。自编内核 `6.1.172` 已运行，但外部 initramfs 解包时报告 `invalid magic at start of compressed archive`。内核随后按 `root=PARTLABEL=rootfs` 挂载板载 eMMC 的 `mmcblk0p6`，执行 `/sbin/init` 并进入原厂 Debian 12。
-- [手动启动复测](../log/mannually-boot-vendorDTB.log#L242)使用原厂 DTB，将外部 initramfs 加载到 `0x0c000000`。执行 `booti` 前确认 gzip 签名为 `1f 8b 08`、长度为 `0xf8810`、CRC32 为 `37c031e1`。用 `booti` 的 `地址:长度` 参数启动后，内核仍报 `invalid magic` 并回退到 eMMC 上的 Debian。
+- [手动启动复测](../log/mannually-boot-vendorDTBfailing.log#L242)使用原厂 DTB，将外部 initramfs 加载到 `0x0c000000`。执行 `booti` 前确认 gzip 签名为 `1f 8b 08`、长度为 `0xf8810`、CRC32 为 `37c031e1`。用 `booti` 的 `地址:长度` 参数启动后，内核仍报 `invalid magic` 并回退到 eMMC 上的 Debian。
 - [第二次手动启动](../log/mannually-boot-vendorDTB2.log#L253)沿用同一内核、原厂 DTB、initramfs 地址和 CRC32。把 `initrdmem=0x0c000000,0xf8810` 加入内核命令行，并执行 `booti ${kernel_addr_r} - ${fdt_addr_r}`。内核执行了 `/init`，串口出现 `AIBOX initramfs started`，在 BusyBox 中运行 `uname -a` 得到 `6.1.172`。原厂 U-Boot 传递外部 initramfs 的具体故障原因待查。
-- 本轮日志中 Linux 的 TF 卡控制器 `fe2c0000.mmc` 仍为 `deferred probe pending`。自编 DTB 的启动结果及 Linux 下的 TF 卡枚举待验证。
+- 原厂 DTB 启动时，Linux 的 TF 卡控制器 `fe2c0000.mmc` 为 `deferred probe pending`。[自编 DTB 对照测试](../log/manually-boot-rebuilt-dtb.log#L207)沿用相同的内核、initramfs 和手动启动方式，成功进入 BusyBox。Linux 枚举出 29.3 GiB 的 SDHC 卡 `mmcblk1` 和 512 MiB 的分区 `mmcblk1p1`，板载 eMMC 为 `mmcblk0`。[TF 卡枚举日志](../log/manually-boot-rebuilt-dtb.log#L1083)
+
+### BusyBox 关机
+
+本实验的 `/init` 用 `exec /bin/sh -i` 启动交互 shell，因此 PID 1 是 shell。BusyBox 的普通 `poweroff` 会向 PID 1 发送关机请求，而这个 shell 没有处理该请求的逻辑。加 `-f` 后，BusyBox 直接调用内核关机接口。本轮串口在运行下列命令后输出 `reboot: Power down`。[BusyBox 源码](https://sources.debian.org/src/busybox/1:1.37.0-6/init/halt.c) · [关机日志](../log/manually-boot-rebuilt-dtb.log#L1117)
+
+```sh
+/bin/busybox poweroff -f
+```
